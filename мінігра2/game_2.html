@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Міні-гра: Святкові пакунки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Marck+Script&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-beige: #f6efe2;
+      --bg-beige-deep: #eadec8;
+      --board-green: #d8ead8;
+      --board-border: #8ab08e;
+      --card-back: #0b4f3a;
+      --card-back-deep: #063526;
+      --gold: #d4a346;
+      --gold-light: #f6df9e;
+      --ink: #1e2d24;
+      --script-font: "Marck Script", "Caveat", cursive;
+      --ui-font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--ui-font);
+      color: var(--ink);
+      background: radial-gradient(circle at top, #fbf6ec 0%, var(--bg-beige) 58%, var(--bg-beige-deep) 100%);
+      display: flex;
+      justify-content: center;
+      padding: 18px 14px 36px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-pill {
+      background: rgba(255, 252, 245, 0.88);
+      border: 1.5px solid rgba(180, 142, 72, 0.45);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #243b2e;
+      box-shadow: 0 4px 12px rgba(62, 50, 28, 0.08);
+    }
+
+    .music-btn {
+      background: linear-gradient(135deg, #146c50 0%, #094532 100%);
+      color: var(--gold-light);
+      border: 1.5px solid rgba(212, 163, 70, 0.75);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(11, 79, 58, 0.22);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .music-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .music-btn.muted {
+      background: rgba(255, 252, 245, 0.9);
+      color: #4d5d53;
+      border-color: rgba(120, 132, 124, 0.5);
+    }
+
+    .game-title {
+      font-family: var(--script-font);
+      font-size: clamp(2.1rem, 7.5vw, 2.8rem);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.12;
+      color: #0d523c;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.92rem;
+      line-height: 1.42;
+      color: #394d41;
+      max-width: 420px;
+    }
+
+    .board-frame {
+      width: 100%;
+      background: linear-gradient(180deg, #e3f2e3 0%, var(--board-green) 100%);
+      border: 2px solid var(--board-border);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.75),
+        0 14px 30px rgba(48, 72, 54, 0.14);
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .card {
+      aspect-ratio: 1 / 1;
+      perspective: 700px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      background: transparent;
+      border: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.22, 0.85, 0.36, 1);
+      border-radius: 15px;
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Смарагдова сорочка з діагональною сіткою навхрест */
+    .card-back {
+      background-color: var(--card-back);
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(246, 223, 158, 0.22) 0px,
+          rgba(246, 223, 158, 0.22) 1.5px,
+          transparent 1.5px,
+          transparent 11px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(246, 223, 158, 0.22) 0px,
+          rgba(246, 223, 158, 0.22) 1.5px,
+          transparent 1.5px,
+          transparent 11px
+        ),
+        radial-gradient(circle at 30% 25%, #167758 0%, var(--card-back) 62%, var(--card-back-deep) 100%);
+      border: 2px solid rgba(212, 163, 70, 0.72);
+      box-shadow:
+        inset 0 0 0 3px rgba(255, 248, 220, 0.14),
+        0 6px 14px rgba(11, 53, 38, 0.25);
+    }
+
+    .card-back::after {
+      content: "✦";
+      font-size: 1.15rem;
+      color: var(--gold-light);
+      opacity: 0.85;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      background: #ffffff;
+      border: 2px solid rgba(212, 163, 70, 0.55);
+      box-shadow: 0 6px 14px rgba(34, 48, 38, 0.12);
+      padding: 4px;
+    }
+
+    .card.matched .card-front {
+      border-color: #16805c;
+      box-shadow: 0 0 0 2px rgba(22, 128, 92, 0.28);
+    }
+
+    .gift-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 11px;
+      display: block;
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-restart {
+      background: #0d523c;
+      color: #fffaf0;
+      border: 1.5px solid rgba(212, 163, 70, 0.75);
+      border-radius: 14px;
+      padding: 11px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(13, 82, 60, 0.22);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .btn-restart:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .win-banner {
+      display: none;
+      width: 100%;
+      background: linear-gradient(135deg, #0d523c 0%, #166f52 100%);
+      color: #fffaf0;
+      border: 2px solid var(--gold-light);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 12px 26px rgba(13, 82, 60, 0.25);
+    }
+
+    .win-banner.show {
+      display: block;
+    }
+
+    .win-banner h2 {
+      font-family: var(--script-font);
+      font-size: 1.85rem;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+    }
+
+    .win-banner p {
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    .audio-note {
+      font-size: 0.78rem;
+      color: #5a6d61;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="game-container">
+    <div class="top-bar">
+      <div class="stats-pill" id="pairsStatus">Пари: 0 / 8</div>
+      <button id="musicBtn" class="music-btn muted" type="button" aria-pressed="false">
+        🔇 Музика: вимк.
+      </button>
+    </div>
+
+    <h1 class="game-title">Святкові пакунки</h1>
+    <p class="subtitle">
+      Перевертай картки та знайди всі 8 однакових пар подарунків.
+    </p>
+
+    <section class="board-frame" aria-label="Ігрове поле 4 на 4">
+      <div class="memory-grid" id="memoryGrid"></div>
+    </section>
+
+    <div class="controls">
+      <button id="restartBtn" class="btn-restart" type="button">Перемішати заново</button>
+    </div>
+
+    <section id="winBanner" class="win-banner" role="status" aria-live="polite">
+      <h2>Усі подарунки знайдено!</h2>
+      <p>Подивися під ліжком — там тебе чекає подарунок!</p>
+    </section>
+
+    <div id="audioNote" class="audio-note"></div>
+  </main>
+
+  <script>
+    const GIFT_TYPES = [
+      { id: "ruby", label: "Рубіновий пакунок", img: "1.webp" },
+      { id: "sapphire", label: "Сапфіровий пакунок", img: "2.webp" },
+      { id: "champagne", label: "Золотий пакунок", img: "3.webp" },
+      { id: "plum", label: "Сливовий пакунок", img: "4.webp" },
+      { id: "terracotta", label: "Теракотово-мідний пакунок", img: "5.webp" },
+      { id: "teal", label: "М’ятно-бірюзовий пакунок", img: "6.webp" },
+      { id: "rose", label: "Ніжно-рожевий пакунок", img: "7.webp" },
+      { id: "forest", label: "Хвойно-смарагдовий пакунок", img: "8.webp" }
+    ];
+
+    const AUDIO_CANDIDATES = [
+      "music_2.mp3",
+      "music.mp3",
+      "last_christmas.mp3"
+    ];
+
+    const memoryGrid = document.getElementById("memoryGrid");
+    const pairsStatus = document.getElementById("pairsStatus");
+    const musicBtn = document.getElementById("musicBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const winBanner = document.getElementById("winBanner");
+    const audioNote = document.getElementById("audioNote");
+
+    let firstCard = null;
+    let lockBoard = false;
+    let matchedPairs = 0;
+    let audioEl = null;
+    let musicPlaying = false;
+    let userMuted = false;
+
+    function initAudio() {
+      const player = new Audio();
+      player.loop = true;
+      player.volume = 0.45;
+
+      let idx = 0;
+      function tryNextSource() {
+        if (idx >= AUDIO_CANDIDATES.length) {
+          audioNote.textContent =
+            "Щоб звучала пісня для 2-ї гри, поклади MP3-файл поруч із цим HTML-файлом і назви його music_2.mp3.";
+          return;
+        }
+        const candidate = AUDIO_CANDIDATES[idx++];
+        player.src = encodeURI(candidate);
+        player.load();
+      }
+
+      player.addEventListener("error", tryNextSource);
+      player.addEventListener("canplaythrough", () => {
+        audioEl = player;
+        audioNote.textContent = "";
+      }, { once: true });
+
+      tryNextSource();
+      audioEl = player;
+    }
+
+    function updateMusicButton() {
+      if (musicPlaying) {
+        musicBtn.textContent = "🔊 Музика: увімк.";
+        musicBtn.classList.remove("muted");
+        musicBtn.setAttribute("aria-pressed", "true");
+      } else {
+        musicBtn.textContent = "🔇 Музика: вимк.";
+        musicBtn.classList.add("muted");
+        musicBtn.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    async function startMusicIfAllowed() {
+      if (!audioEl || userMuted || musicPlaying) return;
+      try {
+        await audioEl.play();
+        musicPlaying = true;
+        updateMusicButton();
+      } catch (_) {
+        // Браузер чекає на дію користувача
+      }
+    }
+
+    function toggleMusic() {
+      if (!audioEl) return;
+      if (musicPlaying) {
+        audioEl.pause();
+        musicPlaying = false;
+        userMuted = true;
+        updateMusicButton();
+      } else {
+        userMuted = false;
+        audioEl.play().then(() => {
+          musicPlaying = true;
+          updateMusicButton();
+        }).catch(() => {
+          audioNote.textContent =
+            "Не вдалося запустити аудіо — перевір, чи файл music_2.mp3 лежить поруч із файлом гри.";
+        });
+      }
+    }
+
+    function shuffleArray(list) {
+      const arr = list.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function buildDeck() {
+      const pairs = [...GIFT_TYPES, ...GIFT_TYPES];
+      return shuffleArray(pairs);
+    }
+
+    function renderBoard() {
+      firstCard = null;
+      lockBoard = false;
+      matchedPairs = 0;
+      pairsStatus.textContent = "Пари: 0 / 8";
+      winBanner.classList.remove("show");
+      memoryGrid.innerHTML = "";
+
+      const deck = buildDeck();
+      deck.forEach((gift) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card";
+        card.dataset.giftId = gift.id;
+        card.setAttribute("aria-label", `Закрита картка: ${gift.label}`);
+
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back"></div>
+            <div class="card-face card-front">
+              <img class="gift-img" src="${encodeURI(gift.img)}" alt="${gift.label}" loading="lazy" />
+            </div>
+          </div>
+        `;
+
+        card.addEventListener("click", () => handleCardClick(card));
+        memoryGrid.appendChild(card);
+      });
+    }
+
+    function handleCardClick(card) {
+      startMusicIfAllowed();
+
+      if (lockBoard) return;
+      if (card === firstCard) return;
+      if (card.classList.contains("flipped") || card.classList.contains("matched")) return;
+
+      card.classList.add("flipped");
+
+      if (!firstCard) {
+        firstCard = card;
+        return;
+      }
+
+      const secondCard = card;
+      const isMatch = firstCard.dataset.giftId === secondCard.dataset.giftId;
+
+      if (isMatch) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        firstCard = null;
+        matchedPairs += 1;
+        pairsStatus.textContent = `Пари: ${matchedPairs} / 8`;
+
+        if (matchedPairs === GIFT_TYPES.length) {
+          setTimeout(() => {
+            winBanner.classList.add("show");
+          }, 420);
+        }
+      } else {
+        lockBoard = true;
+        setTimeout(() => {
+          firstCard.classList.remove("flipped");
+          secondCard.classList.remove("flipped");
+          firstCard = null;
+          lockBoard = false;
+        }, 780);
+      }
+    }
+
+    musicBtn.addEventListener("click", toggleMusic);
+    restartBtn.addEventListener("click", renderBoard);
+
+    initAudio();
+    renderBoard();
+  </script>
+</body>
+</html>
