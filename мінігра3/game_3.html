@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Міні-гра: Солодкий дощ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Marck+Script&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold-soft: #f0d189;
+      --pink-soft: #ffdbf7;
+      --pink-card: rgba(255, 219, 247, 0.88);
+      --choco-dark: #3b1e16;
+      --choco-mid: #5c3124;
+      --white-border: #ffffff;
+      --script-font: "Marck Script", "Caveat", cursive;
+      --ui-font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--ui-font);
+      color: var(--choco-dark);
+      background:
+        radial-gradient(circle at 50% 15%, var(--pink-soft) 0%, rgba(255, 219, 247, 0.82) 55%, var(--gold-soft) 100%);
+      display: flex;
+      justify-content: center;
+      padding: 14px 14px 32px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(255, 219, 247, 0.72) 0%, rgba(240, 209, 137, 0.42) 100%);
+      border: 3px solid var(--gold-soft);
+      border-radius: 26px;
+      padding: 14px;
+      box-shadow: 0 14px 32px rgba(59, 30, 22, 0.16);
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .quest-badge {
+      background: var(--gold-soft);
+      border: 1.5px solid var(--white-border);
+      color: var(--choco-dark);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(59, 30, 22, 0.12);
+    }
+
+    .music-btn {
+      background: var(--pink-soft);
+      color: var(--choco-dark);
+      border: 1.5px solid var(--white-border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(59, 30, 22, 0.14);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .music-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .music-btn.muted {
+      background: rgba(240, 209, 137, 0.65);
+      color: var(--choco-mid);
+    }
+
+    .game-title {
+      font-family: var(--script-font);
+      font-size: clamp(2.1rem, 7.5vw, 2.85rem);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.12;
+      color: var(--choco-dark);
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(59, 30, 22, 0.15);
+    }
+
+    .rules-card {
+      width: 100%;
+      background: var(--pink-card);
+      border: 2px solid var(--gold-soft);
+      border-radius: 18px;
+      padding: 12px 15px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--choco-dark);
+      box-shadow: 0 8px 20px rgba(59, 30, 22, 0.1);
+    }
+
+    .rules-card strong {
+      color: var(--choco-mid);
+    }
+
+    .hud-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .hud-box {
+      background: var(--pink-card);
+      border: 2px solid var(--gold-soft);
+      border-radius: 14px;
+      padding: 8px 10px;
+      text-align: center;
+      box-shadow: 0 6px 14px rgba(59, 30, 22, 0.1);
+    }
+
+    .hud-label {
+      font-size: 0.74rem;
+      color: var(--choco-mid);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--choco-dark);
+      margin-top: 2px;
+    }
+
+    .arena {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      border-radius: 22px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 30%, var(--pink-soft) 0%, rgba(255, 219, 247, 0.86) 65%, rgba(240, 209, 137, 0.75) 100%);
+      border: 3px solid var(--gold-soft);
+      box-shadow:
+        inset 0 0 0 2px var(--white-border),
+        0 12px 26px rgba(59, 30, 22, 0.16);
+      touch-action: manipulation;
+    }
+
+    .falling-item {
+      position: absolute;
+      top: 0;
+      width: 72px;
+      height: 72px;
+      transform: translate(-50%, -80px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 6px 10px rgba(59, 30, 22, 0.22));
+      transition: transform 0.08s ease-out, opacity 0.18s ease-out;
+      will-change: transform;
+    }
+
+    .falling-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px;
+      border: 2px solid var(--white-border);
+      pointer-events: none;
+    }
+
+    .falling-item.caught {
+      transform: translate(-50%, var(--current-y, 0px)) scale(1.28) !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .floating-popup {
+      position: absolute;
+      font-size: 1.05rem;
+      font-weight: 800;
+      pointer-events: none;
+      z-index: 12;
+      text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
+      animation: popupFloat 0.65s ease-out forwards;
+    }
+
+    .floating-popup.plus {
+      color: #15803d;
+    }
+
+    .floating-popup.minus {
+      color: #b91c1c;
+    }
+
+    @keyframes popupFloat {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.95);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -34px) scale(1.12);
+      }
+    }
+
+    .overlay-panel {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 219, 247, 0.92) 0%, rgba(240, 209, 137, 0.92) 100%);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      gap: 14px;
+      z-index: 15;
+    }
+
+    .overlay-panel.hidden {
+      display: none;
+    }
+
+    .overlay-title {
+      font-family: var(--script-font);
+      font-size: 2rem;
+      color: var(--choco-dark);
+      line-height: 1.15;
+    }
+
+    .overlay-text {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--choco-dark);
+      max-width: 360px;
+    }
+
+    .btn-primary {
+      background: var(--gold-soft);
+      color: var(--choco-dark);
+      border: 2px solid var(--white-border);
+      border-radius: 15px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(59, 30, 22, 0.16);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.03);
+    }
+
+    .btn-secondary {
+      background: var(--pink-card);
+      color: var(--choco-dark);
+      border: 2px solid var(--white-border);
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(59, 30, 22, 0.12);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .bottom-controls {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .victory-box {
+      width: 100%;
+      background: linear-gradient(180deg, var(--pink-soft) 0%, var(--gold-soft) 100%);
+      border: 2.5px solid var(--white-border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(59, 30, 22, 0.18);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .victory-box.show {
+      display: flex;
+    }
+
+    .victory-heading {
+      font-family: var(--script-font);
+      font-size: 1.85rem;
+      color: var(--choco-dark);
+      line-height: 1.15;
+    }
+
+    .victory-message {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--choco-dark);
+      line-height: 1.48;
+    }
+
+    .audio-note {
+      font-size: 0.78rem;
+      color: var(--choco-mid);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="game-container">
+    <div class="top-bar">
+      <span class="quest-badge">Етап 3 • 30 сек</span>
+      <button id="musicBtn" class="music-btn muted" type="button" aria-pressed="false">
+        🔇 Музика: вимк.
+      </button>
+    </div>
+
+    <h1 class="game-title">Солодкий дощ</h1>
+
+    <section class="rules-card">
+      <strong>Правила:</strong> Тисни на цукерки й шоколадки, щоб набрати мінімум <strong>20 балів</strong> за <strong>30 секунд</strong>. Кожна цукерка — <strong>+2 бали</strong>, а гострий перчик — <strong>−5 балів</strong> (не нижче 0). Якщо не встигнеш — грай ще раз, поки не набереш 20 балів!
+    </section>
+
+    <section class="hud-bar" aria-label="Показники гри">
+      <div class="hud-box">
+        <div class="hud-label">Бали</div>
+        <div id="scoreValue" class="hud-value">0</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Ціль</div>
+        <div class="hud-value">20</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Час</div>
+        <div id="timeValue" class="hud-value">30 с</div>
+      </div>
+    </section>
+
+    <section class="arena" id="arena" aria-label="Поле падіння солодощів">
+      <div id="overlayPanel" class="overlay-panel">
+        <div id="overlayTitle" class="overlay-title">Готові ловити?</div>
+        <p id="overlayText" class="overlay-text">
+          Натискай на солодощі, уникай червоних перчиків і набери 20 балів за 30 секунд.
+        </p>
+        <button id="startBtn" class="btn-primary" type="button">Почати гру</button>
+      </div>
+    </section>
+
+    <div class="bottom-controls">
+      <button id="restartBtn" class="btn-secondary" type="button">Почати заново</button>
+    </div>
+
+    <div id="victoryBox" class="victory-box" role="status" aria-live="polite">
+      <div class="victory-heading">Ціль виконано!</div>
+      <div class="victory-message">
+        Молодці що так гарно впоралися! погляньте-но за штори: може щось смачненьце побачите там?
+      </div>
+    </div>
+
+    <div id="audioNote" class="audio-note"></div>
+  </main>
+
+  <script>
+    const TARGET_SCORE = 20;
+    const ROUND_SECONDS = 30;
+    const CANDY_POINTS = 2;
+    const PEPPER_PENALTY = 5;
+
+    const ITEMS = [
+      { src: "1.webp", type: "candy", points: CANDY_POINTS, alt: "Льодяник" },
+      { src: "2.webp", type: "candy", points: CANDY_POINTS, alt: "Шоколадка" },
+      { src: "3.webp", type: "candy", points: CANDY_POINTS, alt: "Цукерка в обгортці" },
+      { src: "4.webp", type: "candy", points: CANDY_POINTS, alt: "Зелена цукерка" },
+      { src: "5.webp", type: "candy", points: CANDY_POINTS, alt: "Тягуча цукерка" },
+      { src: "6.webp", type: "pepper", points: -PEPPER_PENALTY, alt: "Гострий перчик" }
+    ];
+
+    const AUDIO_CANDIDATES = [
+      "music_3.mp3",
+      "music.mp3"
+    ];
+
+    const scoreValue = document.getElementById("scoreValue");
+    const timeValue = document.getElementById("timeValue");
+    const arena = document.getElementById("arena");
+    const overlayPanel = document.getElementById("overlayPanel");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayText = document.getElementById("overlayText");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const victoryBox = document.getElementById("victoryBox");
+    const musicBtn = document.getElementById("musicBtn");
+    const audioNote = document.getElementById("audioNote");
+
+    let audioEl = null;
+    let musicPlaying = false;
+    let userMuted = false;
+
+    function initAudio() {
+      const player = new Audio();
+      player.loop = true;
+      player.volume = 0.45;
+
+      let idx = 0;
+      function tryNextSource() {
+        if (idx >= AUDIO_CANDIDATES.length) {
+          audioNote.textContent =
+            "Щоб звучала музика у 3-й грі, поклади файл поруч із HTML і назви його music_3.mp3.";
+          return;
+        }
+        const candidate = AUDIO_CANDIDATES[idx++];
+        player.src = encodeURI(candidate);
+        player.load();
+      }
+
+      player.addEventListener("error", tryNextSource);
+      player.addEventListener("canplaythrough", () => {
+        audioNote.textContent = "";
+      }, { once: true });
+
+      tryNextSource();
+      audioEl = player;
+    }
+
+    function updateMusicButton() {
+      if (musicPlaying) {
+        musicBtn.textContent = "🔊 Музика: увімк.";
+        musicBtn.classList.remove("muted");
+        musicBtn.setAttribute("aria-pressed", "true");
+      } else {
+        musicBtn.textContent = "🔇 Музика: вимк.";
+        musicBtn.classList.add("muted");
+        musicBtn.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    async function startMusicIfAllowed() {
+      if (!audioEl || userMuted || musicPlaying) return;
+      try {
+        await audioEl.play();
+        musicPlaying = true;
+        updateMusicButton();
+      } catch (_) {
+        // Очікуємо на дозвіл браузера після натискання
+      }
+    }
+
+    function toggleMusic() {
+      if (!audioEl) return;
+      if (musicPlaying) {
+        audioEl.pause();
+        musicPlaying = false;
+        userMuted = true;
+        updateMusicButton();
+      } else {
+        userMuted = false;
+        audioEl.play().then(() => {
+          musicPlaying = true;
+          updateMusicButton();
+        }).catch(() => {
+          audioNote.textContent =
+            "Не вдалося відтворити аудіо — перевір файл music_3.mp3 у папці з грою.";
+        });
+      }
+    }
+
+    musicBtn.addEventListener("click", toggleMusic);
+    initAudio();
+
+    let score = 0;
+    let timeLeft = ROUND_SECONDS;
+    let isRunning = false;
+    let hasWon = false;
+    let activeItems = [];
+    let spawnTimer = null;
+    let countdownTimer = null;
+    let rafId = null;
+    let lastFrameTime = 0;
+
+    function updateHud() {
+      scoreValue.textContent = String(score);
+      timeValue.textContent = `${timeLeft} с`;
+    }
+
+    function clearFallingItems() {
+      activeItems.forEach((item) => {
+        if (item.el && item.el.parentElement) {
+          item.el.parentElement.removeChild(item.el);
+        }
+      });
+      activeItems = [];
+    }
+
+    function spawnPopup(x, y, text, isPositive) {
+      const popup = document.createElement("div");
+      popup.className = `floating-popup ${isPositive ? "plus" : "minus"}`;
+      popup.textContent = text;
+      popup.style.left = `${x}px`;
+      popup.style.top = `${y}px`;
+      arena.appendChild(popup);
+
+      setTimeout(() => {
+        if (popup.parentElement) {
+          popup.parentElement.removeChild(popup);
+        }
+      }, 650);
+    }
+
+    function pickNextItemConfig() {
+      const roll = Math.random();
+      if (roll < 0.28) {
+        return ITEMS[5];
+      }
+      const candyIndex = Math.floor(Math.random() * 5);
+      return ITEMS[candyIndex];
+    }
+
+    function spawnFallingItem() {
+      if (!isRunning) return;
+
+      const config = pickNextItemConfig();
+      const arenaWidth = arena.clientWidth || 360;
+      const margin = 46;
+      const x = margin + Math.random() * Math.max(40, arenaWidth - margin * 2);
+      const y = -55;
+
+      const progress = 1 - timeLeft / ROUND_SECONDS;
+      const baseSpeed = 135 + progress * 65;
+      const speed = baseSpeed + Math.random() * 85;
+
+      const el = document.createElement("div");
+      el.className = "falling-item";
+      el.style.left = `${x}px`;
+      el.style.setProperty("--current-y", `${y}px`);
+      el.style.transform = `translate(-50%, ${y}px)`;
+
+      const img = document.createElement("img");
+      img.src = config.src;
+      img.alt = config.alt;
+      el.appendChild(img);
+
+      const itemObj = {
+        el,
+        x,
+        y,
+        speed,
+        config,
+        caught: false
+      };
+
+      el.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        startMusicIfAllowed();
+        if (!isRunning || itemObj.caught) return;
+
+        itemObj.caught = true;
+        if (config.type === "candy") {
+          score += config.points;
+          spawnPopup(itemObj.x, Math.max(24, itemObj.y), `+${config.points}`, true);
+        } else {
+          score = Math.max(0, score + config.points);
+          spawnPopup(itemObj.x, Math.max(24, itemObj.y), `${config.points}`, false);
+        }
+
+        updateHud();
+        el.style.setProperty("--current-y", `${itemObj.y}px`);
+        el.classList.add("caught");
+
+        setTimeout(() => {
+          if (el.parentElement) {
+            el.parentElement.removeChild(el);
+          }
+        }, 180);
+
+        checkWinCondition();
+      });
+
+      arena.appendChild(el);
+      activeItems.push(itemObj);
+    }
+
+    function checkWinCondition() {
+      if (score >= TARGET_SCORE && !hasWon) {
+        hasWon = true;
+        finishGame(true);
+      }
+    }
+
+    function finishGame(won) {
+      isRunning = false;
+      clearInterval(spawnTimer);
+      clearInterval(countdownTimer);
+      cancelAnimationFrame(rafId);
+
+      if (won) {
+        overlayPanel.classList.add("hidden");
+        victoryBox.classList.add("show");
+      } else {
+        overlayTitle.textContent = "Час вийшов!";
+        overlayText.textContent = `Ти набрав(ла) ${score} із ${TARGET_SCORE} балів. Спробуй ще раз і добери до 20 балів!`;
+        startBtn.textContent = "Спробувати ще раз";
+        overlayPanel.classList.remove("hidden");
+      }
+    }
+
+    function updateLoop(now) {
+      if (!isRunning) return;
+      if (!lastFrameTime) lastFrameTime = now;
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      const arenaHeight = arena.clientHeight || 410;
+
+      activeItems = activeItems.filter((item) => {
+        if (item.caught) return false;
+        item.y += item.speed * dt;
+        item.el.style.transform = `translate(-50%, ${item.y}px)`;
+
+        if (item.y > arenaHeight + 65) {
+          if (item.el.parentElement) {
+            item.el.parentElement.removeChild(item.el);
+          }
+          return false;
+        }
+        return true;
+      });
+
+      rafId = requestAnimationFrame(updateLoop);
+    }
+
+    function startRound() {
+      startMusicIfAllowed();
+      clearFallingItems();
+      clearInterval(spawnTimer);
+      clearInterval(countdownTimer);
+      cancelAnimationFrame(rafId);
+
+      score = 0;
+      timeLeft = ROUND_SECONDS;
+      isRunning = true;
+      hasWon = false;
+      lastFrameTime = 0;
+
+      victoryBox.classList.remove("show");
+      overlayPanel.classList.add("hidden");
+      updateHud();
+
+      spawnFallingItem();
+      setTimeout(() => isRunning && spawnFallingItem(), 220);
+
+      spawnTimer = setInterval(() => {
+        spawnFallingItem();
+        if (Math.random() < 0.42) {
+          setTimeout(() => isRunning && spawnFallingItem(), 240);
+        }
+      }, 620);
+
+      countdownTimer = setInterval(() => {
+        timeLeft -= 1;
+        updateHud();
+        if (timeLeft <= 0 && isRunning) {
+          finishGame(score >= TARGET_SCORE);
+        }
+      }, 1000);
+
+      rafId = requestAnimationFrame(updateLoop);
+    }
+
+    startBtn.addEventListener("click", startRound);
+    restartBtn.addEventListener("click", startRound);
+  </script>
+</body>
+</html>
