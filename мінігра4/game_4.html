@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мандариновий пазл 3×2 — Новорічний квест</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFF8F0;
+      --surface: #FFFDF9;
+      --cream: #FFE9D4;
+      --ink: #4A2B1D;
+      --ink-soft: #6F4938;
+      --gold: #E5B869;
+      --mandarin: #F4A261;
+      --success-bg: #EBF6EE;
+      --success-border: #5E9E6E;
+      --error-bg: #FDECE8;
+      --error-border: #C95B48;
+      --shadow: 0 12px 30px rgba(74, 43, 29, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(244, 162, 97, 0.16), transparent 42%),
+        radial-gradient(circle at bottom left, rgba(229, 184, 105, 0.18), transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      padding: 20px 14px 48px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1.5px solid var(--gold);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(74, 43, 29, 0.05);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--cream);
+      color: var(--ink);
+      border: 1.5px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+      box-shadow: 0 4px 12px rgba(74, 43, 29, 0.06);
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: #FFE0C2;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn--primary {
+      background: linear-gradient(135deg, var(--mandarin), var(--gold));
+      color: #3A1E12;
+      border-color: #C8923E;
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #F6AE74, #ECC47C);
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      margin: 0;
+      font-family: 'Marck Script', cursive;
+      font-size: clamp(2.1rem, 5vw, 3rem);
+      font-weight: 400;
+      color: var(--ink);
+      line-height: 1.1;
+      text-shadow: 0 2px 0 rgba(229, 184, 105, 0.35);
+    }
+
+    .subtitle {
+      margin: 6px auto 0;
+      max-width: 580px;
+      color: var(--ink-soft);
+      font-size: 0.98rem;
+    }
+
+    .rules-card {
+      background: var(--surface);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 1px rgba(244, 162, 97, 0.55) inset, var(--shadow);
+      border-radius: 22px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .rules-card__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .rules-card__title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .rules-list {
+      margin: 10px 0 0;
+      padding-left: 20px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.94rem;
+      color: var(--ink-soft);
+    }
+
+    .rules-card.collapsed .rules-list {
+      display: none;
+    }
+
+    .board-frame {
+      background: var(--surface);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 1px rgba(244, 162, 97, 0.55) inset, var(--shadow);
+      border-radius: 26px;
+      padding: 14px;
+    }
+
+    .grid-3x2 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .tile {
+      position: relative;
+      aspect-ratio: 9 / 8;
+      border-radius: 18px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 1px rgba(244, 162, 97, 0.45) inset, 0 6px 16px rgba(74, 43, 29, 0.08);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      background: var(--bg);
+    }
+
+    .tile:hover:not(.solved) {
+      transform: translateY(-3px);
+      box-shadow: 0 0 0 1.5px var(--mandarin) inset, 0 12px 22px rgba(74, 43, 29, 0.14);
+    }
+
+    .tile__back {
+      width: 100%;
+      height: 100%;
+      background-color: #FFF8F0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%234A2B1D' stroke-width='1.05' stroke-linecap='round' stroke-linejoin='round' opacity='0.42'%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='0' cy='0' r='11.2' stroke-dasharray='2 2'/%3E%3Cpath d='M0 0 L0 -11 M0 0 L9.5 -5.8 M0 0 L9.5 5.8 M0 0 L0 11 M0 0 L-9.5 5.8 M0 0 L-9.5 -5.8'/%3E%3C/g%3E%3Cg transform='translate(72 66) rotate(22)'%3E%3Ccircle cx='0' cy='0' r='15'/%3E%3Ccircle cx='0' cy='0' r='12' stroke-dasharray='2 2'/%3E%3Cpath d='M0 0 L0 -11.5 M0 0 L10 -6 M0 0 L10 6 M0 0 L0 11.5 M0 0 L-10 6 M0 0 L-10 -6'/%3E%3C/g%3E%3Cg transform='translate(74 22) rotate(-18)'%3E%3Cpath d='M-8 0 A8 8 0 0 1 8 0 Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      background-size: 96px 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tile__num {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 248, 240, 0.94);
+      border: 1.5px solid var(--mandarin);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--ink);
+    }
+
+    .tile__label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 248, 240, 0.92);
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 184, 105, 0.7);
+    }
+
+    .tile__piece {
+      display: none;
+      width: 100%;
+      height: 100%;
+      background-image: url("1.webp");
+      background-size: 300% 200%;
+      background-repeat: no-repeat;
+    }
+
+    .tile.solved {
+      border-color: var(--success-border);
+      cursor: default;
+    }
+
+    .tile.solved .tile__back { display: none; }
+    .tile.solved .tile__piece { display: block; }
+
+    .finale {
+      display: none;
+      margin-top: 22px;
+      background: linear-gradient(180deg, #FFFDF9, var(--cream));
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 1px var(--mandarin) inset, var(--shadow);
+      border-radius: 24px;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .finale.show { display: block; }
+
+    .finale__title {
+      margin: 0 0 8px;
+      font-family: 'Marck Script', cursive;
+      font-size: 2.1rem;
+      font-weight: 400;
+    }
+
+    .finale__hint {
+      margin: 0 auto 16px;
+      max-width: 600px;
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .full-preview {
+      max-width: 340px;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 2px solid var(--gold);
+      display: block;
+      margin: 0 auto 14px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 43, 29, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 1px var(--mandarin) inset, 0 20px 50px rgba(74, 43, 29, 0.25);
+      border-radius: 24px;
+      padding: 22px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal__top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .lock-badge {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      background: var(--cream);
+      border: 1px solid var(--gold);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .modal__question {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .options {
+      display: grid;
+      gap: 9px;
+    }
+
+    .option-btn {
+      text-align: left;
+      width: 100%;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--gold);
+      border-radius: 15px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.97rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--cream);
+      border-color: var(--mandarin);
+    }
+
+    .option-btn.wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+    }
+
+    .option-btn.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      font-weight: 800;
+      opacity: 1;
+    }
+
+    .callout {
+      margin-top: 14px;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .callout.show { display: block; }
+
+    .callout--hint {
+      background: #FFF2DF;
+      border: 1.5px solid var(--mandarin);
+    }
+
+    .callout--explain {
+      background: var(--success-bg);
+      border: 1.5px solid var(--success-border);
+    }
+
+    .modal__actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .grid-3x2 { gap: 8px; }
+      .tile__num { width: 34px; height: 34px; font-size: 0.92rem; }
+      .tile__label { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="pills">
+        <div class="pill">🧩 Відкрито: <span id="solvedCount">0</span> / 6</div>
+        <div class="pill">✨ Рівень 3 · 3×2</div>
+      </div>
+      <div class="pills">
+        <button id="musicBtn" class="btn" type="button" aria-pressed="false">🔇 Музика: вимк.</button>
+        <button id="resetBtn" class="btn" type="button">↺ Почати заново</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <h1 class="title">Мандариновий пазл</h1>
+      <p class="subtitle">Відкрийте всі 6 фрагментів зимової листівки, відповідаючи на запитання про традиції та сенс свята.</p>
+    </header>
+
+    <section id="rulesCard" class="rules-card">
+      <div class="rules-card__head" id="rulesToggle">
+        <h2 class="rules-card__title">📜 Правила мінігри</h2>
+        <span id="rulesChevron">▾</span>
+      </div>
+      <ol class="rules-list">
+        <li>Оберіть будь-яку закриту картку на полі <strong>3×2</strong>, щоб відкрити запитання.</li>
+        <li><strong>Вийти з картки не можна</strong>, поки не буде зараховано правильну відповідь.</li>
+        <li>Після <strong>1-ї помилки</strong> з’являється підказка, а після <strong>2-ї помилки</strong> правильна відповідь одразу підсвічується зеленим.</li>
+      </ol>
+    </section>
+
+    <main class="board-frame">
+      <div id="grid" class="grid-3x2" aria-label="Ігрове поле пазла 3 на 2"></div>
+    </main>
+
+    <section id="finale" class="finale" aria-live="polite">
+      <h2 class="finale__title">Листівку зібрано!</h2>
+      <p class="finale__hint">
+        «Вітаю вас, ви впоралися з усіма завданнями! Тепер пошукайте конверт там, де ця прекрасна Богиня любить поспати в цій кімнаті!»
+      </p>
+      <img class="full-preview" src="1.webp" alt="Зібрана листівка з котиком та мандаринами" />
+      <button id="playAgainBtn" class="btn btn--primary" type="button">Зіграти ще раз</button>
+    </section>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalQuestion">
+    <div class="modal">
+      <div class="modal__top">
+        <span id="modalCounter" class="pill">Питання 1 з 6</span>
+        <span id="lockBadge" class="lock-badge">🔒 Вихід заблоковано до правильної відповіді</span>
+      </div>
+
+      <p id="modalQuestion" class="modal__question"></p>
+      <div id="optionsList" class="options"></div>
+
+      <div id="hintBox" class="callout callout--hint"></div>
+      <div id="explainBox" class="callout callout--explain"></div>
+
+      <div class="modal__actions">
+        <button id="continueBtn" class="btn btn--primary" type="button" style="display: none;">
+          Відкрити фрагмент і продовжити →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgMusic" src="music4_.mp3" loop preload="auto"></audio>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1,
+        question: "У якій країні існує традиція напередодні Нового року з’їдати 12 виноградин під бій годинника — по одній на кожен місяць удачі?",
+        options: ["А) Італія", "Б) Іспанія", "В) Греція"],
+        correctIndex: 1,
+        hint: "Підказка: згадайте «las doce uvas de la suerte» на Піренейському півострові — це не сусідня Італія.",
+        explanation: "Правильна відповідь — Б) Іспанія: кожна виноградина символізує щасливий місяць прийдешнього року."
+      },
+      {
+        id: 2,
+        question: "Який символ у традиційній українській культурі поєднував у собі побажання достатку, предків і родючості на межі року?",
+        options: ["А) Дідух", "Б) Вертепна зірка", "В) Солом’яний павук"],
+        correctIndex: 0,
+        hint: "Підказка: у назві є натяк на «діда» / предків і хлібний сніп, який ставили на покуті.",
+        explanation: "Правильна відповідь — А) Дідух: обрядовий сніп уособлював предків-захисників, урожай і добробут родини."
+      },
+      {
+        id: 3,
+        question: "Що в японській новорічній традиції означає осодзі (особливий набір страв у лакованих коробках)?",
+        options: [
+          "А) Страви лише для гостей у першу годину року",
+          "Б) Символічні страви-побажання здоров’я, довголіття чи успіху",
+          "В) Ритуальну відмову від м’яса до кінця січня"
+        ],
+        correctIndex: 1,
+        hint: "Підказка: це не дієта і не швидке частування — кожен складник у коробці має сенс-оберіг.",
+        explanation: "Правильна відповідь — Б) Символічні страви-побажання: у коробках дзюбако кожен продукт несе побажання на рік."
+      },
+      {
+        id: 4,
+        question: "Яке з цих побажань найближче до філософії «повільного» святкування, а не гонитви за ідеальністю?",
+        options: [
+          "А) Встигнути виконати всі списки до 1 січня",
+          "Б) Мати достатньо тиші, тепла й сміливості відпускати зайве вчасно",
+          "В) Починати кожен день із нового плану"
+        ],
+        correctIndex: 1,
+        hint: "Підказка: йдеться про спокійний стан і турботу про себе, а не про дедлайни чи списки.",
+        explanation: "Правильна відповідь — Б) Мати достатньо тиші, тепла й сміливості відпускати зайве вчасно."
+      },
+      {
+        id: 5,
+        question: "Яка цивілізація першою зафіксувала святкування Нового року навесні (під час весняного рівнодення), а не взимку?",
+        options: ["А) Давній Рим", "Б) Месопотамія (Вавилон)", "В) Візантія"],
+        correctIndex: 1,
+        hint: "Підказка: шукайте найдавніший осередок між Тигром і Євфратом — він старший за Рим.",
+        explanation: "Правильна відповідь — Б) Месопотамія (Вавилон): свята оновлення там пов’язували з весняним циклом."
+      },
+      {
+        id: 6,
+        question: "Чому в деяких традиціях напередодні Нового року заведено прибирати не лише в кімнатах, а й свідомо відпускати дрібні борги й образи?",
+        options: [
+          "А) Щоб уникнути податкових перевірок у січні",
+          "Б) Щоб у новий цикл увійти «легкими» й не тягнути старі вузли",
+          "В) Щоб звільнити місце під ялинку"
+        ],
+        correctIndex: 1,
+        hint: "Підказка: це символічний ритуал «чистого аркуша» перед новим колом.",
+        explanation: "Правильна відповідь — Б) Щоб у новий цикл увійти «легкими» й не тягнути старі вузли."
+      }
+    ];
+
+    const gridEl = document.getElementById("grid");
+    const solvedCountEl = document.getElementById("solvedCount");
+    const finaleEl = document.getElementById("finale");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalCounter = document.getElementById("modalCounter");
+    const lockBadge = document.getElementById("lockBadge");
+    const modalQuestion = document.getElementById("modalQuestion");
+    const optionsList = document.getElementById("optionsList");
+    const hintBox = document.getElementById("hintBox");
+    const explainBox = document.getElementById("explainBox");
+    const continueBtn = document.getElementById("continueBtn");
+    const musicBtn = document.getElementById("musicBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const rulesCard = document.getElementById("rulesCard");
+    const rulesToggle = document.getElementById("rulesToggle");
+    const rulesChevron = document.getElementById("rulesChevron");
+    const bgMusic = document.getElementById("bgMusic");
+
+    let solved = new Set();
+    let activeIndex = null;
+    let wrongAttempts = 0;
+    let answeredCorrectly = false;
+    let musicEnabled = false;
+
+    function syncTileAspectRatio() {
+      const img = new Image();
+      img.onload = () => {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const tileRatio = (img.naturalWidth / 3) / (img.naturalHeight / 2);
+        document.querySelectorAll(".tile").forEach(tile => {
+          tile.style.aspectRatio = String(tileRatio);
+        });
+      };
+      img.src = "1.webp";
+    }
+
+    function updateMusicUI() {
+      musicBtn.textContent = musicEnabled ? "🔊 Музика: увімк." : "🔇 Музика: вимк.";
+      musicBtn.setAttribute("aria-pressed", String(musicEnabled));
+    }
+
+    async function toggleMusic() {
+      if (!musicEnabled) {
+        try {
+          bgMusic.volume = 0.35;
+          await bgMusic.play();
+          musicEnabled = true;
+        } catch (err) {
+          musicEnabled = false;
+        }
+      } else {
+        bgMusic.pause();
+        musicEnabled = false;
+      }
+      updateMusicUI();
+    }
+
+    function tryAutoPlayOnce() {
+      if (musicEnabled) return;
+      bgMusic.volume = 0.35;
+      bgMusic.play().then(() => {
+        musicEnabled = true;
+        updateMusicUI();
+      }).catch(() => {});
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = "";
+      QUESTIONS.forEach((item, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "tile" + (solved.has(idx) ? " solved" : "");
+        tile.setAttribute("aria-label", `Фрагмент ${idx + 1} з 6`);
+
+        const back = document.createElement("div");
+        back.className = "tile__back";
+        back.innerHTML = `<span class="tile__num">${idx + 1}</span><span class="tile__label">Питання</span>`;
+
+        const piece = document.createElement("div");
+        piece.className = "tile__piece";
+        piece.style.backgroundPosition = `${col * 50}% ${row * 100}%`;
+
+        tile.appendChild(back);
+        tile.appendChild(piece);
+        tile.addEventListener("click", () => {
+          tryAutoPlayOnce();
+          if (!solved.has(idx)) openQuestion(idx);
+        });
+        gridEl.appendChild(tile);
+      });
+
+      syncTileAspectRatio();
+      solvedCountEl.textContent = String(solved.size);
+      finaleEl.classList.toggle("show", solved.size === QUESTIONS.length);
+    }
+
+    function openQuestion(idx) {
+      activeIndex = idx;
+      wrongAttempts = 0;
+      answeredCorrectly = false;
+
+      const item = QUESTIONS[idx];
+      modalCounter.textContent = `Питання ${idx + 1} з 6`;
+      lockBadge.textContent = "🔒 Вихід заблоковано до правильної відповіді";
+      modalQuestion.textContent = item.question;
+
+      hintBox.className = "callout callout--hint";
+      hintBox.textContent = "";
+      explainBox.className = "callout callout--explain";
+      explainBox.textContent = "";
+      continueBtn.style.display = "none";
+
+      optionsList.innerHTML = "";
+      item.options.forEach((label, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = label;
+        btn.addEventListener("click", () => handleAnswer(optIdx, btn));
+        optionsList.appendChild(btn);
+      });
+
+      modalBackdrop.classList.add("open");
+    }
+
+    function completeQuestionUI(item, correctBtn) {
+      answeredCorrectly = true;
+      optionsList.querySelectorAll("button").forEach(b => (b.disabled = true));
+      if (correctBtn) correctBtn.classList.add("correct");
+
+      lockBadge.textContent = "✅ Відповідь зараховано";
+      explainBox.textContent = item.explanation;
+      explainBox.classList.add("show");
+      continueBtn.style.display = "inline-flex";
+    }
+
+    function handleAnswer(optIdx, btn) {
+      if (answeredCorrectly || activeIndex === null) return;
+      const item = QUESTIONS[activeIndex];
+      const optionButtons = optionsList.querySelectorAll("button");
+
+      if (optIdx === item.correctIndex) {
+        hintBox.classList.remove("show");
+        completeQuestionUI(item, btn);
+        return;
+      }
+
+      wrongAttempts += 1;
+      btn.classList.add("wrong");
+      btn.disabled = true;
+
+      if (wrongAttempts === 1) {
+        hintBox.textContent = item.hint;
+        hintBox.classList.add("show");
+      } else {
+        hintBox.classList.remove("show");
+        completeQuestionUI(item, optionButtons[item.correctIndex]);
+      }
+    }
+
+    continueBtn.addEventListener("click", () => {
+      if (activeIndex === null || !answeredCorrectly) return;
+      solved.add(activeIndex);
+      activeIndex = null;
+      modalBackdrop.classList.remove("open");
+      renderGrid();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modalBackdrop.classList.contains("open")) {
+        e.preventDefault();
+      }
+    });
+
+    function resetGame() {
+      solved = new Set();
+      activeIndex = null;
+      wrongAttempts = 0;
+      answeredCorrectly = false;
+      modalBackdrop.classList.remove("open");
+      renderGrid();
+    }
+
+    musicBtn.addEventListener("click", toggleMusic);
+    resetBtn.addEventListener("click", resetGame);
+    playAgainBtn.addEventListener("click", resetGame);
+
+    rulesToggle.addEventListener("click", () => {
+      rulesCard.classList.toggle("collapsed");
+      rulesChevron.textContent = rulesCard.classList.contains("collapsed") ? "▸" : "▾";
+    });
+
+    renderGrid();
+    updateMusicUI();
+  </script>
+</body>
+</html>
