@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Міні-гра: Кульки на ялинці</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Marck+Script&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold-light: #fff3b0;
+      --gold: #ffd166;
+      --crimson: #b91c1c;
+      --crimson-dark: #7f1d1d;
+      --cream: #fffaf0;
+      --script-font: "Marck Script", "Caveat", cursive;
+      --ui-font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--ui-font);
+      color: var(--cream);
+      background: radial-gradient(circle at top, #2a1319 0%, #14080c 100%);
+      display: flex;
+      justify-content: center;
+      padding: 18px 14px 36px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .music-btn {
+      background: rgba(24, 10, 15, 0.88);
+      color: var(--gold-light);
+      border: 1.5px solid rgba(255, 215, 130, 0.7);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .music-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .music-btn.muted {
+      background: rgba(255, 250, 240, 0.12);
+      color: #e5d8bc;
+      border-color: rgba(255, 215, 130, 0.35);
+    }
+
+    .game-title {
+      font-family: var(--script-font);
+      font-size: clamp(2rem, 7vw, 2.7rem);
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      background: linear-gradient(180deg, #fffbe0 0%, #ffd166 55%, #d9820b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.8));
+    }
+
+    .clue-card {
+      width: 100%;
+      background: rgba(24, 10, 15, 0.85);
+      border: 1.5px solid rgba(255, 215, 130, 0.45);
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 0.94rem;
+      line-height: 1.48;
+      color: #fff5dc;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .clue-card strong {
+      color: var(--gold-light);
+    }
+
+    .tree-board {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 22px;
+      overflow: hidden;
+      background-color: #1a2e22;
+      background-size: cover;
+      background-position: center;
+      border: 2px solid rgba(255, 215, 130, 0.55);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+    }
+
+    .col-headers {
+      position: absolute;
+      top: 14%;
+      left: 0;
+      right: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 0 10%;
+      gap: 10px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .col-badge {
+      justify-self: center;
+      background: rgba(18, 8, 12, 0.78);
+      border: 1px solid rgba(255, 224, 150, 0.75);
+      color: var(--gold-light);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-align: center;
+      backdrop-filter: blur(3px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .row-badge {
+      position: absolute;
+      left: 3%;
+      transform: translateY(-50%);
+      background: rgba(18, 8, 12, 0.78);
+      border: 1px solid rgba(255, 224, 150, 0.75);
+      color: var(--gold-light);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 10px;
+      z-index: 3;
+      pointer-events: none;
+      backdrop-filter: blur(3px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .row-badge[data-row="1"] { top: 34%; }
+    .row-badge[data-row="2"] { top: 50%; }
+    .row-badge[data-row="3"] { top: 68%; }
+
+    .missing-img-note {
+      display: none;
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 5;
+      background: rgba(18, 8, 12, 0.9);
+      border: 1px solid var(--gold);
+      color: #fff3b0;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      padding: 8px 12px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .missing-img-note.show {
+      display: block;
+    }
+
+    .slot {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 248, 220, 0.9);
+      background: rgba(255, 243, 176, 0.22);
+      box-shadow:
+        0 0 0 3px rgba(20, 9, 12, 0.35),
+        inset 0 0 10px rgba(255, 243, 176, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .slot.drag-over,
+    .slot.selected-target {
+      transform: translate(-50%, -50%) scale(1.14);
+      border-style: solid;
+      border-color: #fffbe0;
+      background: rgba(255, 209, 102, 0.45);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.85);
+    }
+
+    .slot.occupied {
+      border-style: solid;
+      border-color: rgba(255, 250, 240, 0.75);
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .slot[data-slot="0"] { top: 34%; left: 37%; }
+    .slot[data-slot="1"] { top: 35%; left: 62%; }
+    .slot[data-slot="2"] { top: 50%; left: 36%; }
+    .slot[data-slot="3"] { top: 51%; left: 63%; }
+    .slot[data-slot="4"] { top: 68%; left: 37%; }
+    .slot[data-slot="5"] { top: 69%; left: 64%; }
+
+    .tray-section {
+      width: 100%;
+      background: rgba(24, 10, 15, 0.88);
+      border: 1.5px solid rgba(255, 215, 130, 0.45);
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .tray-label {
+      font-size: 0.85rem;
+      color: #f5dfb0;
+      text-align: center;
+    }
+
+    .balls-tray {
+      width: 100%;
+      min-height: 58px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 4px;
+      border-radius: 14px;
+      transition: background 0.15s ease;
+    }
+
+    .balls-tray.drag-over {
+      background: rgba(255, 209, 102, 0.18);
+    }
+
+    .ornament {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      box-shadow:
+        inset -6px -7px 12px rgba(0, 0, 0, 0.38),
+        inset 5px 5px 10px rgba(255, 255, 255, 0.55),
+        0 6px 14px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(255, 250, 240, 0.8);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+
+    .ornament::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 7px;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(90deg, #b47b14, #ffe58f, #b47b14);
+      border: 1px solid rgba(255, 248, 220, 0.7);
+    }
+
+    .ornament.selected {
+      transform: scale(1.13);
+      box-shadow:
+        0 0 0 3px var(--gold),
+        0 10px 20px rgba(255, 209, 102, 0.55);
+    }
+
+    .ornament.dragging-source {
+      opacity: 0.3;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.18);
+      box-shadow:
+        inset -6px -7px 12px rgba(0, 0, 0, 0.38),
+        inset 5px 5px 10px rgba(255, 255, 255, 0.55),
+        0 16px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .ornament[data-color="red"],    .drag-ghost[data-color="red"]    { background: radial-gradient(circle at 30% 28%, #ff7b7b, #dc2626 62%, #7f1d1d); }
+    .ornament[data-color="yellow"], .drag-ghost[data-color="yellow"] { background: radial-gradient(circle at 30% 28%, #fff59d, #facc15 62%, #a16207); }
+    .ornament[data-color="blue"],   .drag-ghost[data-color="blue"]   { background: radial-gradient(circle at 30% 28%, #93c5fd, #2563eb 62%, #1e3a8a); }
+    .ornament[data-color="green"],  .drag-ghost[data-color="green"]  { background: radial-gradient(circle at 30% 28%, #86efac, #16a34a 62%, #14532d); }
+    .ornament[data-color="orange"], .drag-ghost[data-color="orange"] { background: radial-gradient(circle at 30% 28%, #fdba74, #f97316 62%, #9a3412); }
+    .ornament[data-color="pink"],   .drag-ghost[data-color="pink"]   { background: radial-gradient(circle at 30% 28%, #f9a8d4, #ec4899 62%, #831843); }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-check {
+      flex: 1;
+      max-width: 260px;
+      background: linear-gradient(135deg, #e11d48 0%, var(--crimson) 55%, var(--crimson-dark) 100%);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 232, 163, 0.8);
+      border-radius: 15px;
+      padding: 13px 22px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .btn-check:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .btn-reset {
+      background: rgba(255, 250, 240, 0.14);
+      color: var(--cream);
+      border: 1.5px solid rgba(255, 215, 130, 0.6);
+      border-radius: 15px;
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.15s ease;
+    }
+
+    .btn-reset:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 250, 240, 0.24);
+    }
+
+    .result-box {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 16px;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.45;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .result-box.show {
+      display: flex;
+    }
+
+    .result-box.success {
+      background: rgba(22, 163, 74, 0.28);
+      border: 1.5px solid #4ade80;
+      color: #dcfce7;
+    }
+
+    .result-box.error {
+      background: rgba(220, 38, 38, 0.28);
+      border: 1.5px solid #f87171;
+      color: #fee2e2;
+    }
+
+    .hint-text {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+
+    .audio-note {
+      font-size: 0.78rem;
+      color: #d8c7a6;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="game-container">
+    <div class="top-bar">
+      <button id="musicBtn" class="music-btn muted" type="button" aria-pressed="false">
+        🔇 Музика: вимк.
+      </button>
+    </div>
+
+    <h1 class="game-title">Кульки на ялинці</h1>
+
+    <section class="clue-card">
+      <strong>Умова:</strong> Ялинку поділено на <strong>3 рядки</strong> (1-й зверху, 2-й посередині, 3-й знизу) і <strong>2 стовпці</strong> (1-й лівий, 2-й правий). Розвісь 6 кульок за підказками:
+      <br />• Червона кулька не в тому ж рядку, що й жовта, але вони в 1-му (лівому) стовпці, і червона висить над жовтою.
+      <br />• Рожева й оранжева кульки в одному рядку, але в різних стовпцях.
+      <br />• Зелена кулька знаходиться над блакитною, а ліворуч від блакитної висить жовта.
+    </section>
+
+    <section class="tree-board" id="treeBoard" aria-label="Ялинка з 6 місцями для кульок">
+      <div class="col-headers" aria-hidden="true">
+        <span class="col-badge">1 стовпець (лівий)</span>
+        <span class="col-badge">2 стовпець (правий)</span>
+      </div>
+
+      <span class="row-badge" data-row="1" aria-hidden="true">1 рядок</span>
+      <span class="row-badge" data-row="2" aria-hidden="true">2 рядок</span>
+      <span class="row-badge" data-row="3" aria-hidden="true">3 рядок</span>
+
+      <div class="slot" data-slot="0" aria-label="1 рядок, 1 стовпець"></div>
+      <div class="slot" data-slot="1" aria-label="1 рядок, 2 стовпець"></div>
+      <div class="slot" data-slot="2" aria-label="2 рядок, 1 стовпець"></div>
+      <div class="slot" data-slot="3" aria-label="2 рядок, 2 стовпець"></div>
+      <div class="slot" data-slot="4" aria-label="3 рядок, 1 стовпець"></div>
+      <div class="slot" data-slot="5" aria-label="3 рядок, 2 стовпець"></div>
+
+      <div class="missing-img-note" id="missingImgNote">
+        Картинку ялинки не знайдено в папці. Поклади файл ялинки поруч із цим HTML-файлом і назви його <strong>tree_clean.webp</strong> (або <strong>tree.webp</strong> / <strong>tree.jpg</strong>).
+      </div>
+    </section>
+
+    <section class="tray-section">
+      <div class="tray-label">Перетягни кульку на ялинку (або натисни кульку й місце)</div>
+      <div class="balls-tray" id="ballsTray">
+        <div class="ornament" data-color="red" title="Червона"></div>
+        <div class="ornament" data-color="yellow" title="Жовта"></div>
+        <div class="ornament" data-color="blue" title="Блакитна"></div>
+        <div class="ornament" data-color="green" title="Зелена"></div>
+        <div class="ornament" data-color="orange" title="Оранжева"></div>
+        <div class="ornament" data-color="pink" title="Рожева"></div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="checkBtn" class="btn-check" type="button">Перевірити</button>
+      <button id="resetBtn" class="btn-reset" type="button">Скинути</button>
+    </div>
+
+    <div id="resultBox" class="result-box" role="status" aria-live="polite"></div>
+    <div id="audioNote" class="audio-note"></div>
+  </main>
+
+  <script>
+    const treeBoard = document.getElementById("treeBoard");
+    const missingImgNote = document.getElementById("missingImgNote");
+    const slots = Array.from(document.querySelectorAll(".slot"));
+    const ornaments = Array.from(document.querySelectorAll(".ornament"));
+    const ballsTray = document.getElementById("ballsTray");
+    const checkBtn = document.getElementById("checkBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resultBox = document.getElementById("resultBox");
+    const musicBtn = document.getElementById("musicBtn");
+    const audioNote = document.getElementById("audioNote");
+
+    const AUDIO_CANDIDATES = [
+      "music_1.mp3",
+      "music.mp3",
+      "last_christmas.mp3"
+    ];
+
+    let audioEl = null;
+    let musicPlaying = false;
+    let userMuted = false;
+
+    function initAudio() {
+      const player = new Audio();
+      player.loop = true;
+      player.volume = 0.45;
+
+      let idx = 0;
+      function tryNextSource() {
+        if (idx >= AUDIO_CANDIDATES.length) {
+          audioNote.textContent =
+            "Щоб звучала пісня для 1-ї гри, поклади MP3-файл поруч із цим HTML-файлом і назви його music_1.mp3.";
+          return;
+        }
+        const candidate = AUDIO_CANDIDATES[idx++];
+        player.src = encodeURI(candidate);
+        player.load();
+      }
+
+      player.addEventListener("error", tryNextSource);
+      player.addEventListener("canplaythrough", () => {
+        audioEl = player;
+        audioNote.textContent = "";
+      }, { once: true });
+
+      tryNextSource();
+      audioEl = player;
+    }
+
+    function updateMusicButton() {
+      if (musicPlaying) {
+        musicBtn.textContent = "🔊 Музика: увімк.";
+        musicBtn.classList.remove("muted");
+        musicBtn.setAttribute("aria-pressed", "true");
+      } else {
+        musicBtn.textContent = "🔇 Музика: вимк.";
+        musicBtn.classList.add("muted");
+        musicBtn.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    async function startMusicIfAllowed() {
+      if (!audioEl || userMuted || musicPlaying) return;
+      try {
+        await audioEl.play();
+        musicPlaying = true;
+        updateMusicButton();
+      } catch (_) {
+        // Браузер чекає на дію користувача
+      }
+    }
+
+    function toggleMusic() {
+      if (!audioEl) return;
+      if (musicPlaying) {
+        audioEl.pause();
+        musicPlaying = false;
+        userMuted = true;
+        updateMusicButton();
+      } else {
+        userMuted = false;
+        audioEl.play().then(() => {
+          musicPlaying = true;
+          updateMusicButton();
+        }).catch(() => {
+          audioNote.textContent =
+            "Не вдалося запустити аудіо — перевір, чи файл music_1.mp3 лежить поруч із файлом гри.";
+        });
+      }
+    }
+
+    musicBtn.addEventListener("click", toggleMusic);
+    initAudio();
+
+    const candidateImages = [
+      "tree_clean.webp",
+      "tree_clean.jpg",
+      "tree_clean.jpeg",
+      "tree_clean.png",
+      "tree.webp",
+      "tree.jpg",
+      "tree.png",
+      "3e017fb9-fe3d-4518-ab13-78c228a65cad.webp",
+      "3e017fb9-fe3d-4518-ab13-78c228a65cad_2.webp"
+    ];
+
+    function loadTreeBackground(index = 0) {
+      if (index >= candidateImages.length) {
+        missingImgNote.classList.add("show");
+        return;
+      }
+      const src = candidateImages[index];
+      const probe = new Image();
+      probe.onload = () => {
+        treeBoard.style.backgroundImage = `url("${src}")`;
+        missingImgNote.classList.remove("show");
+      };
+      probe.onerror = () => loadTreeBackground(index + 1);
+      probe.src = src;
+    }
+
+    loadTreeBackground();
+
+    let selectedOrnament = null;
+    let dragState = null;
+    let wrongAttempts = 0;
+
+    function clearResult() {
+      resultBox.className = "result-box";
+      resultBox.innerHTML = "";
+    }
+
+    function updateSlotStates() {
+      slots.forEach((slot) => {
+        slot.classList.toggle("occupied", Boolean(slot.querySelector(".ornament")));
+      });
+    }
+
+    function placeOrnamentInSlot(ornament, targetSlot) {
+      const existingInTarget = targetSlot.querySelector(".ornament");
+      const previousParent = ornament.parentElement;
+
+      if (existingInTarget && existingInTarget !== ornament) {
+        if (previousParent && previousParent.classList.contains("slot")) {
+          previousParent.appendChild(existingInTarget);
+        } else {
+          ballsTray.appendChild(existingInTarget);
+        }
+      }
+
+      targetSlot.appendChild(ornament);
+      clearSelection();
+      updateSlotStates();
+      clearResult();
+    }
+
+    function returnOrnamentToTray(ornament) {
+      ballsTray.appendChild(ornament);
+      clearSelection();
+      updateSlotStates();
+      clearResult();
+    }
+
+    function clearSelection() {
+      if (selectedOrnament) {
+        selectedOrnament.classList.remove("selected");
+        selectedOrnament = null;
+      }
+      slots.forEach((s) => s.classList.remove("selected-target"));
+    }
+
+    function clearDragHighlights() {
+      slots.forEach((s) => s.classList.remove("drag-over"));
+      ballsTray.classList.remove("drag-over");
+    }
+
+    function findDropTarget(clientX, clientY) {
+      for (const slot of slots) {
+        const rect = slot.getBoundingClientRect();
+        const pad = 12;
+        if (
+          clientX >= rect.left - pad &&
+          clientX <= rect.right + pad &&
+          clientY >= rect.top - pad &&
+          clientY <= rect.bottom + pad
+        ) {
+          return { type: "slot", el: slot };
+        }
+      }
+
+      const trayRect = ballsTray.getBoundingClientRect();
+      if (
+        clientX >= trayRect.left - 10 &&
+        clientX <= trayRect.right + 10 &&
+        clientY >= trayRect.top - 10 &&
+        clientY <= trayRect.bottom + 10
+      ) {
+        return { type: "tray", el: ballsTray };
+      }
+
+      return null;
+    }
+
+    function cleanupDrag() {
+      if (dragState) {
+        if (dragState.ghost && dragState.ghost.parentElement) {
+          dragState.ghost.parentElement.removeChild(dragState.ghost);
+        }
+        dragState.ornament.classList.remove("dragging-source");
+        dragState = null;
+      }
+      clearDragHighlights();
+    }
+
+    ornaments.forEach((orn) => {
+      orn.addEventListener("pointerdown", (e) => {
+        startMusicIfAllowed();
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        cleanupDrag();
+
+        dragState = {
+          ornament: orn,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+          ghost: null
+        };
+      });
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+
+      if (!dragState.moved && Math.hypot(dx, dy) > 5) {
+        dragState.moved = true;
+        clearSelection();
+        dragState.ornament.classList.add("dragging-source");
+
+        const ghost = document.createElement("div");
+        ghost.className = "ornament drag-ghost";
+        ghost.dataset.color = dragState.ornament.dataset.color;
+        document.body.appendChild(ghost);
+        dragState.ghost = ghost;
+      }
+
+      if (dragState.moved && dragState.ghost) {
+        dragState.ghost.style.left = `${e.clientX}px`;
+        dragState.ghost.style.top = `${e.clientY}px`;
+
+        clearDragHighlights();
+        const target = findDropTarget(e.clientX, e.clientY);
+        if (target) {
+          target.el.classList.add("drag-over");
+        }
+      }
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragState) return;
+
+      const orn = dragState.ornament;
+      const wasMoved = dragState.moved;
+      const dropTarget = wasMoved ? findDropTarget(e.clientX, e.clientY) : null;
+
+      cleanupDrag();
+
+      if (wasMoved) {
+        if (dropTarget && dropTarget.type === "slot") {
+          placeOrnamentInSlot(orn, dropTarget.el);
+        } else {
+          returnOrnamentToTray(orn);
+        }
+      } else {
+        if (selectedOrnament === orn) {
+          clearSelection();
+        } else {
+          clearSelection();
+          selectedOrnament = orn;
+          orn.classList.add("selected");
+          slots.forEach((s) => s.classList.add("selected-target"));
+        }
+      }
+    });
+
+    window.addEventListener("pointercancel", cleanupDrag);
+
+    slots.forEach((slot) => {
+      slot.addEventListener("click", () => {
+        startMusicIfAllowed();
+        if (selectedOrnament) {
+          placeOrnamentInSlot(selectedOrnament, slot);
+          return;
+        }
+        const existing = slot.querySelector(".ornament");
+        if (existing) {
+          returnOrnamentToTray(existing);
+        }
+      });
+    });
+
+    function buildTargetedHint(pos, allSixPlaced) {
+      if (!allSixPlaced) {
+        return "Підказка: спершу розвісь на ялинку всі 6 кульок.";
+      }
+
+      const redYellowOk =
+        pos.red.col === 0 &&
+        pos.yellow.col === 0 &&
+        pos.red.row < pos.yellow.row;
+      if (!redYellowOk) {
+        return "Підказка: зверни увагу на червону та жовту кульки — обидві у 1-му стовпці, і червона вище за жовту.";
+      }
+
+      const yellowBlueOk =
+        pos.yellow.row === pos.blue.row &&
+        pos.yellow.col < pos.blue.col;
+      if (!yellowBlueOk) {
+        return "Підказка: придивися до жовтої та блакитної — жовта має висіти ліворуч від блакитної в тому ж рядку.";
+      }
+
+      const greenBlueOk =
+        pos.green.col === pos.blue.col &&
+        pos.green.row < pos.blue.row;
+      if (!greenBlueOk) {
+        return "Підказка: перевір зелену та блакитну кульки — зелена має бути вище за блакитну.";
+      }
+
+      const pinkOrangeOk =
+        pos.pink.row === pos.orange.row &&
+        pos.pink.col !== pos.orange.col;
+      if (!pinkOrangeOk) {
+        return "Підказка: подивись на рожеву й оранжеву — вони мають бути в одному рядку, але в різних стовпцях.";
+      }
+
+      return "Підказка: перечитай кожне речення умови ще раз.";
+    }
+
+    checkBtn.addEventListener("click", () => {
+      startMusicIfAllowed();
+      const board = slots.map((slot) => {
+        const ball = slot.querySelector(".ornament");
+        return ball ? ball.dataset.color : null;
+      });
+
+      const pos = {};
+      board.forEach((color, idx) => {
+        if (color) {
+          pos[color] = {
+            row: Math.floor(idx / 2),
+            col: idx % 2
+          };
+        }
+      });
+
+      const allSixPlaced =
+        pos.red && pos.yellow && pos.blue && pos.green && pos.orange && pos.pink;
+
+      const isCorrect =
+        allSixPlaced &&
+        pos.red.col === 0 &&
+        pos.yellow.col === 0 &&
+        pos.red.row < pos.yellow.row &&
+        pos.pink.row === pos.orange.row &&
+        pos.pink.col !== pos.orange.col &&
+        pos.green.col === pos.blue.col &&
+        pos.green.row < pos.blue.row &&
+        pos.yellow.row === pos.blue.row &&
+        pos.yellow.col < pos.blue.col;
+
+      resultBox.classList.add("show");
+      if (isCorrect) {
+        wrongAttempts = 0;
+        resultBox.classList.remove("error");
+        resultBox.classList.add("success");
+        resultBox.textContent = "Усі кульки на своїх місцях! Погляд у 2 ящику комода, того, що ближче до вікна! Тебе там чекає сюрприз!";
+      } else {
+        wrongAttempts += 1;
+        resultBox.classList.remove("success");
+        resultBox.classList.add("error");
+
+        const mainMsg = document.createElement("div");
+        mainMsg.textContent = "Неправильно, перечитайте умову уважніше!";
+        resultBox.appendChild(mainMsg);
+
+        if (wrongAttempts >= 3) {
+          const hintEl = document.createElement("div");
+          hintEl.className = "hint-text";
+          hintEl.textContent = buildTargetedHint(pos, allSixPlaced);
+          resultBox.appendChild(hintEl);
+        }
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      cleanupDrag();
+      ornaments.forEach((orn) => {
+        ballsTray.appendChild(orn);
+      });
+      clearSelection();
+      updateSlotStates();
+      clearResult();
+    });
+  </script>
+</body>
+</html>
